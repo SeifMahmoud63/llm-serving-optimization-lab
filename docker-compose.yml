@@ -1,0 +1,41 @@
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    runtime: nvidia
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    command: >
+      --model ${MODEL_NAME}
+      --quantization awq
+      --gpu-memory-utilization 0.90
+      --max-model-len 8192
+      --enable-prefix-caching
+      --spec-method draft_model
+      --spec-model Qwen/Qwen2.5-0.5B-Instruct
+      --spec-tokens 3
+      --api-key ${VLLM_API_KEY}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/models", "-H", "Authorization: Bearer ${VLLM_API_KEY}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --url http://vllm:8000
+    depends_on:
+      - vllm

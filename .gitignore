@@ -1,0 +1,17 @@
+# Environment variables and secrets
+.env
+
+# Log files and backups
+*.log
+*.bak
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
